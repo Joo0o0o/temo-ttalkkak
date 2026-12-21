@@ -43,6 +43,8 @@ async function main() {
     const clinic = await open(process.env.MOIRE_LOGIN_URL || front.href); await delay(2500);
     if (!process.env.NO_LOGIN) await evaluate(clinic, `localStorage.setItem('PomChecker__TokensLocalStorageService__tokens', ${JSON.stringify(JSON.stringify(tokens))});true`);
     const app = await open(`chrome-extension://${extId}/app.html`); await delay(1000);
+    // 새 프로필: 첫 실행 고지·동의(v0.1.6~)를 사용자처럼 누른다.
+    await evaluate(app, `document.getElementById('consent-agree').click();true`, true); await delay(500);
     const [y, m] = MOIRE_MONTH.split('-').map(Number);
     await evaluate(app, `(()=>{const set=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change'));};set('address',${JSON.stringify(process.env.MOIRE_ADDRESS || front.href)});set('year','${y}');set('month','${m}');return true;})()`);
     const t0 = Date.now();

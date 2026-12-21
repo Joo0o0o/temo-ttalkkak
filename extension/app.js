@@ -44,6 +44,9 @@ const $ = id => document.getElementById(id);
 const job = globalThis.__moireJob = {running: false, stop: false, outcomes: [], issues: [], month: null, scope: null, zipUrl: null, members: 0, scanned: 0, log: [], round: 0};
 const REPORT_MIN_FAILED = 3;
 const REPORT_CHAT = 'https://open.kakao.com/o/sqqaBBWi';
+// First-run notice and consent (Chrome Web Store user data policy). Stored value is only this number.
+const CONSENT_VERSION = 1;
+let consented = false;
 const logEvent = (type, data = {}) => job.log.push({t: new Date().toISOString(), round: job.round, type, ...data});
 
 function init() {
@@ -51,12 +54,23 @@ function init() {
   for (let v = y; v >= 2018; v--) $('year').add(new Option(v + '년', v));
   for (let m = 1; m <= 12; m++) $('month').add(new Option(m + '월', m));
   $('year').value = prev.getFullYear(); $('month').value = prev.getMonth() + 1;
-  chrome.storage.local.get('address').then(v => { if (v.address) $('address').value = v.address; });
+  chrome.storage.local.get(['address', 'consent']).then(v => {
+    if (v.address) $('address').value = v.address;
+    consented = v.consent === CONSENT_VERSION;
+    showConsent(!consented);
+  }, () => showConsent(true));
+  $('consent-agree').addEventListener('click', agree);
   $('start').addEventListener('click', start);
   $('stop').addEventListener('click', () => { job.stop = true; say('현재 검사를 마치면 중지합니다.'); });
   $('retry').addEventListener('click', retry);
   $('download').addEventListener('click', () => save(false));
   $('report').addEventListener('click', () => saveErrorLog().catch(() => say('오류 기록 파일을 저장하지 못했습니다.', true)));
+}
+
+function showConsent(on) { $('consent').hidden = !on; $('setup').hidden = on; }
+async function agree() {
+  await chrome.storage.local.set({consent: CONSENT_VERSION});
+  consented = true; showConsent(false); $('address').focus();
 }
 
 function say(text, error = false) { const m = $('message'); m.hidden = !text; m.textContent = text || ''; m.classList.toggle('error', error); }
@@ -119,6 +133,8 @@ async function readTokens(ep) {
 }
 
 async function start() {
+  // Nothing (permissions, tabs, network) runs before consent. Sync check keeps permissions.request the first await.
+  if (!consented) { showConsent(true); return; }
   let ep, year = Number($('year').value), month = Number($('month').value);
   if (Intl.DateTimeFormat().resolvedOptions().timeZone !== TIMEZONE) { say(msg('TIMEZONE_MISMATCH'), true); return; }
   try { ep = endpoints($('address').value); monthRange(year, month); }
@@ -166,6 +182,7 @@ async function start() {
 
 async function retry() {
   if (job.running) return;
+  if (!consented) { showConsent(true); return; }
   const granted = await chrome.permissions.request({origins: originPatterns(job.ep.frontend)}).catch(() => false);
   if (!granted) { say(msg('PERMISSION_DENIED'), true); return; }
   for (const o of job.outcomes) if (o.status === 'failed') Object.assign(o, {status: 'pending', code: null});

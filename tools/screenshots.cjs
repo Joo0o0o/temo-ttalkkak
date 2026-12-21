@@ -45,11 +45,15 @@ async function main() {
     await shot(ex, '02-load-unpacked.png', {width: 1280, height: 520});
     const {id: extId} = await send('Extensions.loadUnpacked', {path: EXT});
     await send('Page.reload', {}, ex); await delay(1800);
-    await evaluate(ex, `(()=>{const list=document.querySelector('extensions-manager').shadowRoot.querySelector('extensions-item-list').shadowRoot;const item=list.querySelector('extensions-item');(${mark})(item,'③ temo 딸깍 설치 완료');return true;})()`);
+    await evaluate(ex, `(()=>{const list=document.querySelector('extensions-manager').shadowRoot.querySelector('extensions-item-list').shadowRoot;const items=[...list.querySelectorAll('extensions-item')];const item=items.find(i=>/temo/.test(i.shadowRoot.querySelector('#name')?.textContent||''))||items[0];
+      items.filter(i=>i!==item).forEach(i=>{i.style.visibility='hidden';});(${mark})(item,'③ temo 딸깍 설치 완료');return true;})()`);
     await shot(ex, '03-installed.png', {width: 1280, height: 620});
 
     // ---- 사용: 확장 화면 (실제 render 함수 + 가상 데이터) ----
     const app = await open(`chrome-extension://${extId}/app.html`); await delay(1200);
+    // 새 프로필이라 첫 실행 고지·동의 화면이 먼저 나온다. 찍은 뒤 동의하고 시작 화면으로 넘어간다.
+    await shot(app, '04a-consent.png', {width: 900, full: true});
+    await evaluate(app, `document.getElementById('consent-agree').click();true`); await delay(600);
     const N = ['예시 환자 01', '예시 환자 02', '예시 환자 03', '예시 환자 04', '예시 환자 05', '예시 환자 06', '예시 환자 07', '예시 환자 08'];
     const rows = JSON.stringify(N.map((name, i) => ({name, date: `2026-10-${String(2 + i * 3).padStart(2, '0')}`})));
     const state = (statuses, extra = '') => `(()=>{const j=globalThis.__moireJob,ui=globalThis.__moireUi,rows=${rows},st=${JSON.stringify(statuses)};

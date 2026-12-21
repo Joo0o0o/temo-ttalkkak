@@ -30,3 +30,8 @@ th:nth-child(-n+3),td:nth-child(-n+3){white-space:nowrap}
 details{margin-top:16px}summary{cursor:pointer;font-weight:600}
 @media (max-width:480px){.row{grid-template-columns:1fr}}
 .notice a{color:var(--brand);font-weight:600}
+.consent-intro{margin:0}
+.consent-list{margin:14px 0 0;padding-left:20px}
+.consent-list li{margin:0 0 10px}
+.consent-list b{display:block}
+.consent a{color:var(--brand);font-weight:600}
