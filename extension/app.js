@@ -45,7 +45,9 @@ const job = globalThis.__moireJob = {running: false, stop: false, outcomes: [], 
 const REPORT_MIN_FAILED = 3;
 const REPORT_CHAT = 'https://open.kakao.com/o/sqqaBBWi';
 // First-run notice and consent (Chrome Web Store user data policy). Stored value is only this number.
-const CONSENT_VERSION = 1;
+// Raise it whenever the notice in app.html changes in substance, so people who agreed to older text see the new one.
+// 2 (v0.1.7): the notice now says the login token is also put in the iBalance page's localStorage and lists every queried field.
+const CONSENT_VERSION = 2;
 let consented = false;
 const logEvent = (type, data = {}) => job.log.push({t: new Date().toISOString(), round: job.round, type, ...data});
 
